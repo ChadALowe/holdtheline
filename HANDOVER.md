@@ -169,7 +169,6 @@ Player health works like CoD:
 | Shop (between waves) | B |
 | Ready up | Enter |
 | Cycle / deploy gear | T / Z |
-| CCTV | M |
 | Pause | Esc |
 
 - **Touch:**
@@ -223,7 +222,7 @@ Key conventions and gotchas:
 
 | File | Responsibility |
 |---|---|
-| `main.js` | Boot, model loading (§4), renderer, game loop, HUD, shooting (hitscan / pellets / pierce), melee, Javelin lock-on, economy, shop, intermission, gear bar, CCTV, day/night, vehicle frame, settings/menus/tips, compass, test hooks on `window.__game` |
+| `main.js` | Boot, model loading (§4), renderer, game loop, HUD, shooting (hitscan / pellets / pierce), melee, Javelin lock-on, economy, shop, intermission, gear bar, day/night, vehicle frame, settings/menus/tips, compass, test hooks on `window.__game` |
 | `terrain.js` | `heightAt(x,z)`, `shoreZ(x)`, `waveAt()`, terrain mesh, sea shader (`uDim` for night), `rayTerrain()` |
 | `world.js` | Sky and lights, prop placement (instanced), the `colliders` array (`{x,z,r,h?}`: circles, `h` = vaultable height), `crates`, `spawnPoints`, shadow follow |
 | `input.js` | Keyboard/mouse plus the touch joystick, look and buttons. Exports `input` state and `pollKeys()` |
@@ -262,7 +261,7 @@ TOUCH=1 python3 multi.py 844x390 steps.json   # steps = [{js, wait, shot}], emul
 ```
 - `multi.py` applies a CSP like the artifact host's, so loading problems show up locally.
 - **Headless WebGL runs at about 8 fps.** Game time is clamped per frame, so game time runs slower than real time; use generous waits in tests.
-- `window.__game` exposes `player, enemies, W` (weapons), `boom, gear, vehicles, ragdolls, eco, input, camera, readyUp(), openShop(), setNight(), enterCam()`, and more for scripted tests.
+- `window.__game` exposes `player, enemies, W` (weapons), `boom, gear, vehicles, ragdolls, eco, input, camera, readyUp(), openShop(), setNight()`, and more for scripted tests.
 
 ---
 
