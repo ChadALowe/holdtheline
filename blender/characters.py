@@ -77,8 +77,8 @@ def body(m, pal, kind):
     m.box((0.035, 0.04, 0.04), (0, -0.15, hz - 0.03), color=skin, bevel=0.012, group=g['head'], smooth=True)  # nose
     if pal.get('role') == 'robe':
         # snug rounded cap sitting on the skull, with a thin band above the brow
-        m.sphere(0.168, (0, 0.012, hz + 0.045), scale=(1, 1.03, 0.82), color=pal['wrap'], seg=16, rings=10, group=g['head'])
-        m.cyl(0.158, 0.158, 0.03, (0, 0.008, hz + 0.065), color=pal['band'], seg=18, group=g['head'])
+        m.sphere(0.168, (0, 0.012, hz + 0.14), scale=(1, 1.03, 0.55), color=pal['wrap'], seg=16, rings=10, group=g['head'])
+        m.cyl(0.15, 0.15, 0.03, (0, 0.008, hz + 0.09), color=pal['band'], seg=18, group=g['head'])
     elif pal.get('role') == 'marksman':
         # floppy boonie hat + face veil
         m.cyl(0.25, 0.23, 0.035, (0, 0.01, hz + 0.085), color=pal['helmet'], seg=18, group=g['head'])
