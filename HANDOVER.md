@@ -198,7 +198,7 @@ These were learned the hard way:
 ```bash
 pip install --break-system-packages bpy==5.3.0      # Blender as a Python module
 cd blender
-python3 characters.py     # raider_a/b/c.glb, soldier*.glb  (+ animations)
+python3 characters.py     # raider_a/b/c/robe.glb, soldier*.glb  (+ animations)
 python3 props.py          # dinghy, sandbags, hedgehog, rocks, palm, checkpoint, watchtower, props
 python3 weapons.py        # w_m4, w_ak, w_lmg, w_sniper, w_shotgun, w_rpg, projectiles, crates
 python3 arsenal.py        # the other 27 weapons  (or: python3 arsenal.py -- m16 p90  to rebuild some)
@@ -305,3 +305,7 @@ The old artifact can't be edited from another account. Publish the `game/` folde
 - Mobile support is a hard requirement (landscape, full screen).
 - Stylised art, Blender-generated models, CoD Modern Warfare feel.
 - The owner reacts to how things look in play. Expect visual tweak requests like the red dot → EOTech holo change.
+
+
+### Enemy factions
+- `raider_robe`: fictional invader faction (off-white knee-length coat, dark sash, grey cap), added to the random raider pool in `enemies.js`. Built from the `role='robe'` palette in `characters.py`. Deliberately NOT based on any real people's dress.

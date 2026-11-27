@@ -17,7 +17,7 @@ import { buildFence, FENCE_Z } from './fence.js';
 import { Squad, RECRUITS, POSTS, SQUAD_MAX } from './squad.js';
 
 const $ = s => document.querySelector(s);
-const MODELS = ['raider_a', 'raider_b', 'raider_c', 'soldier', 'soldier_mg', 'soldier_dmr', 'w_lmg', 'w_m14', 'dinghy', 'sandbags', 'hedgehog', 'rocks', 'palm', 'checkpoint', 'watchtower', 'props',
+const MODELS = ['raider_a', 'raider_b', 'raider_c', 'raider_robe', 'soldier', 'soldier_mg', 'soldier_dmr', 'w_lmg', 'w_m14', 'dinghy', 'sandbags', 'hedgehog', 'rocks', 'palm', 'checkpoint', 'watchtower', 'props',
   'w_m4', 'w_m1911', 'w_knife', 'w_ak', 'w_machete', 'w_rpg', 'projectiles', 'crates', 'gear', 'quad', 'truck']; // other weapon models load when picked at an armory
 
 // ---------------- renderer ----------------

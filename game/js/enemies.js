@@ -119,7 +119,7 @@ export class Enemies {
     this.wave = 0; this.toSpawn = 0; this.spawnT = 3; this.breakT = 6;
     this.betweenWaves = false; this.waveBreaches = 0; this.waveKills = 0; this.hpMul = 1;
     this.through = 0; this.kills = 0; this.over = false;
-    this.raiderSrc = [assets.raider_a, assets.raider_b, assets.raider_c];
+    this.raiderSrc = [assets.raider_a, assets.raider_b, assets.raider_c, assets.raider_robe];   // robe: fictional invader faction
     this.ai = new CombatAI(this, fx);
     this.hooks = null; // set by main: { hitPlayer(dmg, from, melee), playerAlive() }
   }

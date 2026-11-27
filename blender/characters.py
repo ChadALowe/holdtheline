@@ -3,7 +3,7 @@
 hips, spine, head, upperarm.L/R, forearm.L/R, thigh.L/R, shin.L/R
 Each body part is rigidly skinned (weight 1.0) to one bone -> single skinned mesh, one draw call.
 """
-import sys, os, math, random
+import sys, os, math, random, zlib
 sys.path.insert(0, os.path.dirname(__file__))
 import bpy
 from mathutils import Vector, Euler
@@ -64,13 +64,22 @@ def body(m, pal, kind):
     else:
         m.box((0.2, 0.06, 0.05), (0.06, -0.13, 1.3), rot=(0, 35, 0), color=acc, group=g['spine'])  # sling strap
         m.box((0.2, 0.06, 0.05), (-0.05, 0.13, 1.3), rot=(0, -35, 0), color=acc, group=g['spine'])
+    if pal.get('role') == 'robe':
+        # fictional invader faction: long off-white coat to the knees, dark sash, tall cap
+        m.box((0.46, 0.33, 0.56), (0, 0, 0.78), bevel=0.07, color=shirt, group=g['hips'], smooth=True)
+        m.box((0.48, 0.35, 0.05), (0, 0, 0.52), bevel=0.02, color=shirt, group=g['hips'])  # hem
+        m.box((0.5, 0.36, 0.09), (0, 0.0, 1.07), bevel=0.02, color=acc, group=g['hips'])  # sash
     # head (big stylised)
     hz = 1.64
     m.sphere(0.15, (0, 0, hz), scale=(1, 0.95, 1.08), color=skin, seg=16, rings=10, group=g['head'])
     for x in (-0.055, 0.055):  # eyes
         m.sphere(0.022, (x, -0.135, hz + 0.02), scale=(1, 0.6, 1.3), color=hexcol('#1a1a1a'), seg=8, rings=6, group=g['head'])
     m.box((0.035, 0.04, 0.04), (0, -0.15, hz - 0.03), color=skin, bevel=0.012, group=g['head'], smooth=True)  # nose
-    if pal.get('role') == 'marksman':
+    if pal.get('role') == 'robe':
+        m.cyl(0.165, 0.165, 0.035, (0, 0.01, hz + 0.075), color=pal['band'], seg=16, group=g['head'])  # band
+        m.cyl(0.14, 0.16, 0.13, (0, 0.01, hz + 0.1), color=pal['wrap'], seg=16, group=g['head'])   # cap
+        m.cyl(0.11, 0.14, 0.03, (0, 0.01, hz + 0.175), color=pal['wrap'], seg=16, group=g['head'])
+    elif pal.get('role') == 'marksman':
         # floppy boonie hat + face veil
         m.cyl(0.25, 0.23, 0.035, (0, 0.01, hz + 0.085), color=pal['helmet'], seg=18, group=g['head'])
         m.cyl(0.15, 0.12, 0.12, (0, 0.01, hz + 0.15), color=pal['helmet'], seg=16, group=g['head'])
@@ -104,7 +113,7 @@ def body(m, pal, kind):
         m.sphere(0.09, (0.22 * s, 0, 1.4), color=shirt, group=g['upperarm.' + side])  # shoulder
         m.between((0.215 * s, 0, 1.4), (0.25 * s, 0, 1.14), 0.065, color=shirt, group=g['upperarm.' + side], kind='ell')
         m.between((0.25 * s, 0, 1.14), (0.27 * s, -0.02, 0.92), 0.055,
-                  color=(shirt if kind == 'soldier' else skin),
+                  color=(shirt if kind == 'soldier' or pal.get('role') == 'robe' else skin),
                   group=g['forearm.' + side], kind='ell')
         m.sphere(0.06, (0.272 * s, -0.025, 0.86), scale=(0.9, 1, 1.15), color=pal['glove'], group=g['forearm.' + side])
         # legs
@@ -116,7 +125,7 @@ def body(m, pal, kind):
 
 
 def build_character(name, pal, kind):
-    random.seed(hash(name) & 0xffff)
+    random.seed(zlib.crc32(name.encode()) & 0xffff)
     arm = make_armature(name)
     m = Mesh(name + "_Body")
     body(m, pal, kind)
@@ -238,6 +247,9 @@ PALETTES = {
                      acc=hexcol('#222222'), wrap=hexcol('#d8c9a8'), glove=hexcol('#e0b08a')),
     'soldier': dict(skin=hexcol('#d9a37c'), shirt=hexcol('#a39672'), pants=hexcol('#8f8462'), boots=hexcol('#3a3328'),
                     acc=hexcol('#5c6046'), helmet=hexcol('#6b6b4e'), glove=hexcol('#2b2b26')),
+    # fictional invader faction (robe + tall cap); mixes into the normal raider pool
+    'raider_robe': dict(skin=hexcol('#b07a52'), shirt=hexcol('#ece6d8'), pants=hexcol('#ece6d8'), boots=hexcol('#2a2420'),
+                        acc=hexcol('#5e3320'), wrap=hexcol('#6e6a60'), band=hexcol('#3d3a36'), glove=hexcol('#b07a52'), role='robe'),
     # squad recruits: machine gunner (dark green, ammo belt) and marksman (boonie hat, camouflage cape)
     'soldier_mg': dict(skin=hexcol('#a8714c'), shirt=hexcol('#4f6140'), pants=hexcol('#45533a'), boots=hexcol('#26221c'),
                        acc=hexcol('#2f3626'), helmet=hexcol('#34402a'), glove=hexcol('#1f1f1a'), role='gunner'),
