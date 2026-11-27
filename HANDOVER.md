@@ -25,7 +25,7 @@ hold-the-line/
 │   ├── props.py           ← dinghy, beach props, checkpoint, watchtower, crates/barrels/wrecks
 │   ├── weapons.py         ← first 6 weapon viewmodels + projectiles + supply crates
 │   ├── arsenal.py         ← parametric builder for the other 27 weapons + pistols + melee
-│   ├── gear.py            ← cameras, radar, sensor, claymore, mine, flare, searchlight, UAV
+│   ├── gear.py            ← sentry gun, radar, sensor, claymore, mine, flare, searchlight, UAV
 │   └── vehicles.py        ← quad bike + pickup "technical" with .50 cal
 └── tools/                 ← dev/test tooling (node_modules removed — run `npm install`)
     ├── glb2json.py        ← converts models/*.glb → models/*.json (REQUIRED before publishing)
@@ -129,7 +129,7 @@ Player health works like CoD:
 - Stage 3 (planned): Follow me / Hold here orders on touch and desktop.
 
 **Stage 6 – Detection gear + night.**
-- Gear (shop GEAR tab): shore cameras (CCTV view with red target boxes), radar mast (minimap contacts), UAV (30 s full reveal), motion sensors, claymores, landmines, flares, searchlights.
+- Gear (shop GEAR tab): sentry gun ($1200, max 2, persists; auto-fires at raiders within 75 m, kills earn no cash; `updateSentry` in gear.js — the old shore-camera/CCTV feature was removed as too slow for the pace), radar mast (minimap contacts), UAV (30 s full reveal), motion sensors, claymores, landmines, flares, searchlights.
 - Rotating minimap.
 - **Every 4th wave is a night wave** (dark navy sky, dimmed sea, automatic gun flashlight).
 
@@ -235,7 +235,7 @@ Key conventions and gotchas:
 | `fence.js` | Perimeter fence: geometry, movement blocking (`fenceBlock`) and routing raiders through the gap (`viaGap`) |
 | `squad.js` | Recruits: `RECRUITS`, `POSTS`, ally combat AI, knockdown/revive, enemy target choice (`foeFor`), HUD name tags |
 | `ragdoll.js` | Rapier world (terrain trimesh + prop cylinders), ragdoll spawn/sync/freeze, buoyancy, blast re-launch |
-| `gear.js` | `GEAR` table, placement, sensors/mines/claymores, flares, searchlights, UAV, minimap drawing, pre-allocated light pool |
+| `gear.js` | `GEAR` table, placement, sentry gun, sensors/mines/claymores, flares, searchlights, UAV, minimap drawing, pre-allocated light pool |
 | `vehicles.js` | Quad + technical: driving physics, terrain placement, collisions, run-overs, damage/destroy/respawn, turret aiming, overheat, chase/gunner camera |
 | `fx.js` | Pooled tracers, puffs, fire, explosions, water blasts, rocket trails, ground decals |
 | `audio.js` | All synthesised SFX + ambience (surf, engines, crickets, gulls, siren) |

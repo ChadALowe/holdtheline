@@ -6,7 +6,7 @@ import bpy
 from lib import reset, hexcol as C, Mesh, vc_material, export
 from weapons import ycyl
 
-OUT = '/home/claude/hold-the-line/game/models'
+OUT = sys.argv[sys.argv.index('--') + 1] if '--' in sys.argv else '/home/claude/hold-the-line/game/models'
 OD, BLK, DK, STEEL, GRN, RED = C('#4b5a34'), C('#26282a'), C('#3a3d40'), C('#7d8288'), C('#3cff6a'), C('#d9302a')
 
 
@@ -16,19 +16,22 @@ def obj(m, mat="Prop"):
 
 
 reset()
-# --- shore camera: pole + housing. Head pivot at (0, 0, 2.6) ---
-m = Mesh("CamBase")
-m.cyl(0.05, 0.06, 2.6, (0, 0, 1.3), color=STEEL, seg=8)
+# --- sentry gun: tripod + ammo box. Gun pivot at (0, 0, 1.0) ---
+m = Mesh("SentryBase")
 for a in range(3):
-    ang = a * 2.094
-    m.between((0, 0, 0.9), (math.cos(ang) * 0.6, math.sin(ang) * 0.6, 0), 0.025, color=STEEL, seg=6)
-m.box((0.18, 0.12, 0.06), (0, 0, 2.55), color=DK)
+    ang = a * 2.094 + 0.5
+    m.between((0, 0, 0.95), (math.cos(ang) * 0.62, math.sin(ang) * 0.62, 0.02), 0.035, color=DK, seg=6)
+m.cyl(0.11, 0.13, 0.12, (0, 0, 0.92), color=STEEL, seg=10)
+m.box((0.34, 0.22, 0.2), (0.0, 0.0, 0.5), color=OD, bevel=0.025)       # ammo box between the legs
+m.box((0.36, 0.24, 0.03), (0.0, 0.0, 0.62), color=DK)
 obj(m)
-h = Mesh("CamHead")  # lens points -Y in Blender (-> +Z in glTF)
-h.box((0.16, 0.34, 0.14), (0, 0, 0.08), color=C('#d8d8d0'), bevel=0.02)
-h.box((0.2, 0.36, 0.02), (0, -0.02, 0.16), color=C('#d8d8d0'))  # sun hood
-ycyl(h, 0.045, 0.045, -0.17, -0.2, z=0.08, color=BLK, seg=12)
-h.sphere(0.012, (0.05, 0.16, 0.13), color=RED, seg=6, rings=4)
+h = Mesh("SentryHead")  # barrel points -Y in Blender (-> +Z in glTF); pivot at the origin
+h.box((0.26, 0.34, 0.2), (0, 0.02, 0.12), color=OD, bevel=0.03)          # receiver
+h.box((0.16, 0.2, 0.1), (0, 0.04, 0.27), color=DK, bevel=0.02)           # top cover / sight
+ycyl(h, 0.04, 0.04, -0.15, -0.78, z=0.12, color=BLK, seg=10)             # barrel
+ycyl(h, 0.06, 0.06, -0.6, -0.78, z=0.12, color=DK, seg=10)               # muzzle brake
+h.box((0.1, 0.16, 0.12), (0.17, 0.05, 0.1), color=C('#2f3326'), bevel=0.02)  # side ammo can
+h.sphere(0.014, (0.0, -0.16, 0.3), color=RED, seg=6, rings=4)            # status light
 obj(h)
 
 # --- radar mast: lattice tower, dish pivot at (0,0,6.2) ---

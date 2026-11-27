@@ -72,17 +72,9 @@
   body.touch #minimap { width: 100px; height: 100px; left: calc(8px + env(safe-area-inset-left)); top: calc(6px + env(safe-area-inset-top)); }
   #gearBar { position: absolute; left: 50%; transform: translateX(-50%); top: calc(42px + env(safe-area-inset-top)); display: flex; gap: 5px; pointer-events: auto; }
   .gb { font-family: 'Rajdhani', sans-serif; font-weight: 700; font-size: 11px; letter-spacing: 1px; color: #fff; background: rgba(10,14,10,.5); border: 1px solid rgba(255,255,255,.35); padding: 4px 8px; border-radius: 4px; cursor: pointer; }
-  .gb b { margin-left: 5px; color: var(--accent); } .gb.sel { border-color: var(--accent); background: rgba(242,193,78,.25); } .gb.cam { border-color: #7fd6ff; }
+  .gb b { margin-left: 5px; color: var(--accent); } .gb.sel { border-color: var(--accent); background: rgba(242,193,78,.25); }
   #gearHint { position: absolute; left: 50%; transform: translateX(-50%); top: calc(70px + env(safe-area-inset-top)); font-size: 10px; letter-spacing: 2px; opacity: .55; display: none; }
-  #camview { position: absolute; inset: 0; display: none; pointer-events: none; box-shadow: inset 0 0 160px rgba(0,0,0,.85); }
-  #camview .scan { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px), linear-gradient(rgba(60,90,60,.18), rgba(60,90,60,.18)); mix-blend-mode: multiply; }
-  #camLbl { position: absolute; left: 24px; top: 20px; font-family: 'Black Ops One'; font-size: 20px; letter-spacing: 2px; color: #d8ffd8; text-shadow: 0 0 6px #000; }
-  #camRec { position: absolute; right: 24px; top: 20px; color: #ff3b2f; font-weight: 700; letter-spacing: 2px; animation: blink 1s steps(2) infinite; }
-  #camTime { position: absolute; right: 24px; top: 44px; color: #d8ffd8; font-size: 13px; letter-spacing: 2px; }
   @keyframes blink { 50% { opacity: 0; } }
-  #camview .cbtns { position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%); display: flex; gap: 10px; pointer-events: auto; }
-  #camview .chint { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font-size: 11px; letter-spacing: 2px; opacity: .6; }
-  body.incam .touchonly, body.incam #ammo, body.incam #xh, body.incam #gearBar, body.incam #gearHint, body.incam #bUse, body.incam #prompt { display: none !important; }
   #vehHud { position: absolute; right: calc(22px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); text-align: right; display: none; }
   body.touch #vehHud { bottom: auto; top: calc(40px + env(safe-area-inset-top)); }
   #vehName { font-family: 'Black Ops One'; font-size: 18px; letter-spacing: 1px; } #vehSpeed { font-family: 'Black Ops One'; font-size: 30px; }
@@ -110,7 +102,6 @@
   #tip.show { opacity: 1; }
   #fps { position: fixed; left: 50%; bottom: 4px; transform: translateX(-50%); font-size: 11px; font-weight: 700; letter-spacing: 1px; opacity: .7; display: none; z-index: 5; }
   @media (max-height: 480px) { .sgrid { gap: 6px 18px; } .howgrid { font-size: 12px; max-height: 60vh; } .ph { margin-bottom: 6px; } #loading .hint { margin-top: 8px; } }
-  .cmk { position: absolute; transform: translate(-50%, -50%); border: 2px solid #ff3b2f; box-shadow: 0 0 6px rgba(255,59,47,.6); }
   #waveLbl { font-family: 'Black Ops One'; font-size: 22px; letter-spacing: 1px; }
   #breach { margin-top: 4px; font-weight: 700; font-size: 14px; letter-spacing: 1px; }
   #breachBar { width: 170px; height: 6px; background: rgba(0,0,0,.45); margin-top: 3px; border: 1px solid rgba(255,255,255,.25); }
@@ -226,9 +217,7 @@
     <div id="squadStat"></div>
   </div>
   <canvas id="minimap"></canvas>
-  <div id="gearBar"></div><div id="gearHint" class="shadow">[T] NEXT GEAR · [Z] DEPLOY · [M] CCTV</div>
-  <div id="camview"><div class="scan"></div><div id="camLbl">CAM 1 · LIVE</div><div id="camRec">● REC</div><div id="camTime"></div>
-    <div class="cbtns"><button class="ibtn" id="camNext">NEXT CAM</button><button class="ibtn go" id="camExit">EXIT</button></div><div class="chint">Drag to pan · You can't move while watching</div></div>
+  <div id="gearBar"></div><div id="gearHint" class="shadow">[T] NEXT GEAR · [Z] DEPLOY</div>
   <div id="compass" class="shadow"><div class="ctr"></div></div>
   <div id="feed" class="shadow"></div>
   <div id="xh"><i class="t"></i><i class="b"></i><i class="l"></i><i class="r"></i></div>
@@ -275,7 +264,7 @@
   <div id="menuBtns"><button class="btn" id="deploy" disabled>PLAY</button>
     <div class="mrow"><button class="ibtn" id="mSettings" disabled>SETTINGS</button><button class="ibtn" id="mHow" disabled>HOW TO PLAY</button></div></div>
   <div class="sub" id="bestRun" style="margin-top:10px;color:var(--accent)"></div>
-  <div class="hint" id="desktopHint" style="display:none">WASD move · Mouse aim · Left click fire · Right click aim · Shift sprint · C crouch (while sprinting = slide) · Space jump / vault · R reload · Q / 1 / 2 / wheel swap · 3 melee weapon · V quick melee · G grenade · E use crate / drive · X man the .50 cal / switch seat · B shop (between waves) · T / Z gear · M CCTV</div>
+  <div class="hint" id="desktopHint" style="display:none">WASD move · Mouse aim · Left click fire · Right click aim · Shift sprint · C crouch (while sprinting = slide) · Space jump / vault · R reload · Q / 1 / 2 / wheel swap · 3 melee weapon · V quick melee · G grenade · E use crate / drive · X man the .50 cal / switch seat · B shop (between waves) · T / Z gear</div>
   <div class="hint">Stop the raiders reaching the checkpoint behind the dunes. If 100 get through, the line has fallen.</div>
 </div>
 <div id="armory" class="screen"><h2>SHOP · <span id="shopCash" style="color:var(--accent)">$0</span></h2><div class="sub2">WEAPONS YOU BUY STAY OWNED · SWAP BACK FOR FREE</div><div id="armTabs"></div><div id="armGrid"></div><button class="btn" id="armClose" style="font-size:16px;padding:10px 30px">BACK</button></div>
@@ -297,11 +286,11 @@
   <div class="howgrid">
     <div><b>THE GOAL</b>Raiders come ashore in boats and sprint for the checkpoint behind the dunes. If 100 get through, the line has fallen. Gunmen, machete rushers and RPG gunners stay to fight you.</div>
     <div><b>EARN &amp; SPEND</b>Kills, sunk boats and cleared waves earn cash. Between waves the SHOP sells weapons, armour plates and gear. Ammo crates are always free.</div>
-    <div><b>SEE THEM COMING</b>Cameras, a radar mast, UAVs and motion sensors show raiders on the minimap. Mines and claymores guard gaps. Flares and searchlights win night waves.</div>
+    <div><b>SEE THEM COMING</b>A radar mast, UAVs and motion sensors show raiders on the minimap. Sentry guns shoot them for you. Mines and claymores guard gaps. Flares and searchlights win night waves.</div>
     <div><b>YOUR SQUAD</b>Hire up to four in the SQUAD tab of the shop: riflemen, machine gunners and marksmen. If one goes down, reach him within 20 s and press E or USE. You only earn cash for your own kills.</div>
     <div><b>VEHICLES</b>A quad bike and a technical with a .50 cal wait at the motor pool. Run raiders over or man the gun. They respawn 30 s after being destroyed.</div>
     <div class="touchonly"><b>TOUCH CONTROLS</b>Left thumb moves (push to the top to sprint). Right thumb looks. Drag on FIRE to aim while shooting. Buttons: aim, reload, jump, crouch (slide while sprinting), frag, swap, melee, use.</div>
-    <div class="desk"><b>KEYBOARD &amp; MOUSE</b>WASD move · Shift sprint · C crouch/slide · Space jump/vault · R reload · Q, 1, 2 swap · 3 melee · V quick melee · G grenade · E use/drive · X .50 cal · B shop · T/Z gear · M CCTV · Enter ready</div>
+    <div class="desk"><b>KEYBOARD &amp; MOUSE</b>WASD move · Shift sprint · C crouch/slide · Space jump/vault · R reload · Q, 1, 2 swap · 3 melee · V quick melee · G grenade · E use/drive · X .50 cal · B shop · T/Z gear · Enter ready</div>
   </div>
   <button class="ibtn go" id="hBack">BACK</button></div>
 <div id="over" class="screen"><h1>THE LINE HAS <span>FALLEN</span></h1><div class="sub" id="overStats"></div><div class="sub" id="overBest" style="color:var(--accent);margin-top:6px"></div><button class="btn" id="again">TRY AGAIN</button></div>

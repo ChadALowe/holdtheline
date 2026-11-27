@@ -251,7 +251,6 @@ enemies.hooks = {
     const v = player.vehicle;
     if (v && !melee) { vehicles.damage(v, dmg); dmg *= player.seat === 'gunner' ? v.T.protectGun : v.T.protect; }
     if (!player.damage(dmg, melee)) return;
-    if (camIdx >= 0) { exitCam(); hud.feed('UNDER FIRE — FEED CUT', '#ff5a4a'); }
     SFX.sfxHurt(melee);
     const ind = indicators[indI++ % indicators.length]; ind.life = 1.4; ind.from.copy(from);
     if (!player.alive) {
@@ -515,12 +514,12 @@ function updateVehHud() {
 }
 boom.onHostile = (dmg, pos) => enemies.hooks.hitPlayer(dmg, pos, false);
 
-// ---------------- gear bar / CCTV ----------------
+// ---------------- gear bar ----------------
 let gearSel = 0, gearSig = '';
 function gearTypesHeld() { return GEAR_ORDER.filter(k => gear.inv[k] > 0); }
 function buildGearBar() {
-  const held = gearTypesHeld(), cams = gear.placed.filter(p => p.type === 'camera').length;
-  const sig = held.map(k => k + gear.inv[k]).join() + '|' + cams + '|' + gearSel;
+  const held = gearTypesHeld();
+  const sig = held.map(k => k + gear.inv[k]).join() + '|' + gearSel;
   if (sig === gearSig) return; gearSig = sig;
   const bar = $('#gearBar'); bar.innerHTML = '';
   if (gearSel >= held.length) gearSel = 0;
@@ -531,54 +530,13 @@ function buildGearBar() {
     b.addEventListener('click', () => gear.deploy(k));
     bar.appendChild(b);
   });
-  if (cams) {
-    const b = document.createElement('button'); b.className = 'gb cam'; b.innerHTML = `CCTV<b>${cams}</b>`;
-    b.addEventListener('touchstart', ev => { ev.preventDefault(); ev.stopPropagation(); enterCam(0); }, { passive: false });
-    b.addEventListener('click', () => enterCam(0));
-    bar.appendChild(b);
-  }
-  $('#gearHint').style.display = !isTouch && (held.length || cams) ? 'block' : 'none';
-}
-let camIdx = -1;
-const camMarks = [];
-function cams() { return gear.placed.filter(p => p.type === 'camera'); }
-function enterCam(i) {
-  const cs = cams(); if (!cs.length || !player.alive || player.vehicle) return;
-  camIdx = ((i % cs.length) + cs.length) % cs.length; input.fire = false; input.ads = false;
-  document.body.classList.add('incam'); $('#camview').style.display = 'block'; $('#camLbl').textContent = `CAM ${cs[camIdx].id} · LIVE`; SFX.sfxSwap();
-}
-function exitCam() { camIdx = -1; document.body.classList.remove('incam'); $('#camview').style.display = 'none'; for (const m of camMarks) m.style.display = 'none'; }
-$('#camNext').addEventListener('click', () => enterCam(camIdx + 1));
-$('#camExit').addEventListener('click', exitCam);
-function updateCam(dt) {
-  const rec = cams()[camIdx]; if (!rec) { exitCam(); return null; }
-  rec.lookYaw = Math.max(-1.2, Math.min(1.2, rec.lookYaw - input.look.x * 0.004));
-  rec.lookPitch = Math.max(-0.9, Math.min(0.3, rec.lookPitch - input.look.y * 0.004)); input.look.x = input.look.y = 0;
-  rec.head.rotation.set(0, rec.lookYaw, 0);
-  rec.head.updateMatrixWorld(true);
-  const c = rec.cam; rec.head.getWorldPosition(c.position); c.position.y += 0.08;
-  c.rotation.set(rec.lookPitch, rec.yaw + rec.lookYaw, 0, 'YXZ');
-  c.aspect = innerWidth / innerHeight; c.updateProjectionMatrix(); c.updateMatrixWorld();
-  const targets = [...gear.livingRaiders().map(r => ({ p: r.obj.position.clone().setY(r.obj.position.y + 0.9), s: 1 })), ...enemies.boats.filter(b => b.state === 'approach').map(b => ({ p: b.pos.clone().setY(0.6), s: 2.4 }))];
-  while (camMarks.length < targets.length) { const m = document.createElement('div'); m.className = 'cmk'; $('#camview').appendChild(m); camMarks.push(m); }
-  camMarks.forEach((m, i) => {
-    const tg = targets[i]; if (!tg) { m.style.display = 'none'; return; }
-    const v = tg.p.clone().project(c), dist = tg.p.distanceTo(c.position);
-    if (v.z > 1 || Math.abs(v.x) > 1 || Math.abs(v.y) > 1 || dist > 320) { m.style.display = 'none'; return; }
-    const sz = Math.max(10, 900 * tg.s / dist);
-    m.style.display = 'block'; m.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; m.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
-    m.style.width = sz + 'px'; m.style.height = sz * (tg.s > 1 ? 0.6 : 1.6) + 'px';
-  });
-  $('#camTime').textContent = new Date().toLocaleTimeString();
-  return c;
+  $('#gearHint').style.display = !isTouch && held.length ? 'block' : 'none';
 }
 addEventListener('keydown', e => {
   if (!running || menuOpen || paused) return;
   const held = gearTypesHeld();
   if (e.code === 'KeyT' && held.length) { gearSel = (gearSel + 1) % held.length; }
   if (e.code === 'KeyZ' && held.length) gear.deploy(held[gearSel % held.length]);
-  if (e.code === 'KeyM') { if (camIdx >= 0) exitCam(); else enterCam(0); }
-  if (camIdx >= 0 && (e.code === 'KeyE' || e.code === 'ArrowRight')) enterCam(camIdx + 1);
 });
 
 // ---------------- settings / how-to / tips ----------------
@@ -704,8 +662,7 @@ function frame() {
   clock.update(); const dt = Math.min(0.05, clock.getDelta());
   if (running && !paused && !menuOpen) {
     t += dt;
-    if (camIdx >= 0) { if (!player.alive) exitCam(); }
-    else if (player.vehicle) driveFrame(dt);
+    if (player.vehicle) driveFrame(dt);
     else player.update(dt, { shoot, throwGrenade, melee });
     vehicles.update(dt, t, input);
     updateLock(dt);
@@ -718,12 +675,12 @@ function frame() {
     gear.update(dt, t);
     buildGearBar();
     if ((mmT -= dt) <= 0) { mmT = 0.1; gear.drawMinimap(mmCtx, mmCanvas.width, crates); }
-    torch.intensity = night && player.alive && camIdx < 0 ? 140 : 0;
+    torch.intensity = night && player.alive ? 140 : 0;
     if (torch.intensity) { torch.position.copy(camera.position).add(new THREE.Vector3(0, -0.15, 0)); torch.target.position.copy(camera.position).addScaledVector(player.forward, 10); }
     // crates
     nearCrate = null;
     if (!player.vehicle) for (const c of crates) if (Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2.4) { nearCrate = c; break; }
-    const nearDown = !player.vehicle && player.alive && camIdx < 0 ? squad.reviveTarget(player.pos) : null;
+    const nearDown = !player.vehicle && player.alive ? squad.reviveTarget(player.pos) : null;
     if (nearDown) nearCrate = null;   // reviving comes first
     const nearVeh = !player.vehicle && !nearCrate && !nearDown && player.alive ? vehicles.nearest(player.pos) : null;
     if (input.use) {
@@ -786,12 +743,11 @@ function frame() {
   sea.material.uniforms.uTime.value = t;
   followShadow(dir, sun, camera.position);
   renderer.clear();
-  const camView = running && camIdx >= 0 ? updateCam(dt) : null;
-  squad.drawTags(camera, running && !camView && !menuOpen && player.alive);
-  renderer.render(scene, camView || camera);
-  if (running && !W.scoped && !camView) { renderer.clearDepth(); renderer.render(player.vmScene, player.vmCam); }
+  squad.drawTags(camera, running && !menuOpen && player.alive);
+  renderer.render(scene, camera);
+  if (running && !W.scoped) { renderer.clearDepth(); renderer.render(player.vmScene, player.vmCam); }
 }
 frame();
 
 // test hooks (used by automated screenshots)
-window.__game = { squad, vehicles, gear, setNight, enterCam, exitCam, eco, readyUp, openShop, interRef: () => ({ inIntermission, interT }), ragdolls, deathsRef: () => deaths, player, enemies, camera, input, scene, deploy, hud, W, boom, crates, openArmory, lock, WEAPONS };
+window.__game = { squad, vehicles, gear, setNight, eco, readyUp, openShop, interRef: () => ({ inIntermission, interT }), ragdolls, deathsRef: () => deaths, player, enemies, camera, input, scene, deploy, hud, W, boom, crates, openArmory, lock, WEAPONS };

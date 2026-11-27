@@ -1,13 +1,14 @@
-// Deployable gear: shore cameras (CCTV), radar mast, UAV, motion sensors, claymores, landmines, flares, searchlights.
+// Deployable gear: sentry gun, radar mast, UAV, motion sensors, claymores, landmines, flares, searchlights.
 // Also draws the minimap. Lights are pre-allocated so placing gear never triggers a shader recompile.
 import * as THREE from 'three';
 import { heightAt, shoreZ, waveAt, BEACH_HALF, CHECKPOINT } from './terrain.js';
 import { colliders, spawnPoints } from './world.js';
+import { losBlocked } from './ai.js';
 import { puffTex } from './fx.js';
 import * as SFX from './audio.js';
 
 export const GEAR = {
-  camera: { name: 'SHORE CAMERA', short: 'CAM', price: 500, max: 4, persist: true, desc: 'Pole camera. Open the CCTV feed to watch a stretch of beach.' },
+  sentry: { name: 'SENTRY GUN', short: 'SENTRY', price: 1200, max: 2, persist: true, desc: 'Tripod gun. Fires on raiders by itself within 75 m. Kills earn no cash.' },
   radar: { name: 'RADAR MAST', short: 'RADAR', price: 1500, max: 1, persist: true, desc: 'Boats and landed raiders within 220 m show on the minimap.' },
   uav: { name: 'UAV DRONE', short: 'UAV', price: 750, max: 2, desc: 'Circles overhead for 30 s and reveals every enemy.' },
   sensor: { name: 'MOTION SENSOR', short: 'SENSOR', price: 200, max: 6, desc: 'Pings when raiders pass within 8 m and marks them.' },
@@ -68,10 +69,9 @@ export class GearSystem {
     const g = new THREE.Group();
     g.position.copy(at); g.rotation.y = yaw + Math.PI;   // gear's +Z faces where the player looks
     const rec = { type, g, pos: at.clone(), yaw, armed: 0 };
-    if (type === 'camera') {
-      g.add(this.mesh('CamBase')); rec.head = this.mesh('CamHead'); rec.head.position.set(0, 2.6, 0); g.add(rec.head);
-      rec.cam = new THREE.PerspectiveCamera(62, 16 / 9, 0.3, 900); rec.lookYaw = 0; rec.lookPitch = -0.12;
-      rec.id = this.count('camera') + 1;
+    if (type === 'sentry') {
+      g.add(this.mesh('SentryBase')); rec.head = this.mesh('SentryHead'); rec.head.position.set(0, 1.0, 0); rec.head.rotation.order = 'YXZ'; g.add(rec.head);
+      rec.aim = 0; rec.pitch = 0; rec.target = null; rec.scan = 0; rec.burst = 0; rec.shotT = 0.6; rec.restT = 0;
     } else if (type === 'radar') {
       g.add(this.mesh('RadarBase')); rec.head = this.mesh('RadarDish'); rec.head.position.set(0, 6.2, 0); g.add(rec.head);
     } else if (type === 'searchlight') {
@@ -83,10 +83,50 @@ export class GearSystem {
     else if (type === 'mine') { const m = this.mesh('Mine'); m.position.y = -0.04; g.add(m); rec.armed = 1.5; }
     this.inv[type]--;
     this.scene.add(g); this.placed.push(rec);
-    if (['camera', 'radar', 'searchlight'].includes(type)) colliders.push({ x: at.x, z: at.z, r: type === 'radar' ? 1.1 : 0.35, h: type === 'radar' ? undefined : undefined });
+    if (['sentry', 'radar', 'searchlight'].includes(type)) colliders.push({ x: at.x, z: at.z, r: type === 'radar' ? 1.1 : 0.35, h: type === 'radar' ? undefined : undefined });
     SFX.sfxPlateIn();
     this.hud.feed(`${GEAR[type].name} DEPLOYED`, '#9fe07a');
     return true;
+  }
+
+  // Sentry gun: picks the nearest raider it can see, swings round, fires short bursts. Weaker than a recruit on purpose.
+  updateSentry(rec, dt, raiders) {
+    const RANGE = 75, ACC = [0.12, 0.4, 0.5, 220], DMG = [16, 24];
+    const head = rec.head, from = head.getWorldPosition(new THREE.Vector3()); from.y += 0.12;
+    rec.scan -= dt;
+    if (rec.target && !raiders.includes(rec.target)) rec.target = null;
+    if (rec.scan <= 0) {
+      rec.scan = 0.35; let best = null, bd = RANGE;
+      for (const r of raiders) {
+        const d = r.obj.position.distanceTo(rec.pos);
+        if (d < bd) { const to = r.obj.position.clone().setY(r.obj.position.y + 1.1); if (!losBlocked(from, to)) { best = r; bd = d; } }
+      }
+      rec.target = best;
+    }
+    const t = rec.target;
+    if (!t) { rec.aim += (Math.sin(performance.now() / 2500 + rec.pos.x) * 0.6 - rec.aim) * Math.min(1, dt * 1.2); rec.pitch += (0 - rec.pitch) * Math.min(1, dt * 2); head.rotation.set(rec.pitch, rec.aim, 0); return; }
+    const to = t.obj.position.clone().setY(t.obj.position.y + 1.1), dx = to.x - from.x, dz = to.z - from.z, hd = Math.hypot(dx, dz);
+    let want = Math.atan2(dx, dz) - rec.g.rotation.y;                      // local yaw
+    let diff = Math.atan2(Math.sin(want - rec.aim), Math.cos(want - rec.aim));
+    rec.aim += Math.max(-4 * dt, Math.min(4 * dt, diff));
+    const wp = -Math.atan2(to.y - from.y, hd);
+    rec.pitch += Math.max(-3 * dt, Math.min(3 * dt, wp - rec.pitch));
+    head.rotation.set(rec.pitch, rec.aim, 0);
+    rec.restT -= dt; rec.shotT -= dt;
+    if (rec.restT > 0 || rec.shotT > 0 || Math.abs(diff) > 0.1) return;
+    head.updateMatrixWorld(true);
+    const muzzle = head.localToWorld(new THREE.Vector3(0, 0.12, 0.85)), d = muzzle.distanceTo(to);
+    SFX.sfxEnemyShot(muzzle.distanceTo(this.player.pos));
+    this.fx.puff(muzzle, '#ffd070', 0.25, 1, 0.06, 0, 0, { fire: true, grow: 0.2 });
+    if (--rec.burst <= 0) { rec.burst = 4; rec.restT = 0.9 + Math.random() * 0.5; }
+    rec.shotT = 0.11;
+    const blocked = losBlocked(muzzle, to);
+    if (blocked) { this.fx.tracer(muzzle, blocked); return; }
+    let p = Math.max(ACC[0], Math.min(ACC[1], ACC[2] - d / ACC[3])); if (t.state === 'run') p *= 0.8;
+    if (Math.random() >= p) { this.fx.tracer(muzzle, to.add(new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 1.5 - 0.5, (Math.random() - 0.5) * 3))); return; }
+    this.fx.tracer(muzzle, to); this.fx.impact(to, 'blood');
+    t.hp -= DMG[0] + Math.random() * (DMG[1] - DMG[0]);
+    if (t.hp <= 0) { this.enemies.kill(t, to.clone().sub(muzzle).setY(0).normalize(), false, false, null, 4, 'ally'); rec.target = null; }
   }
 
   remove(rec) { this.scene.remove(rec.g); this.placed = this.placed.filter(p => p !== rec); }
@@ -98,6 +138,7 @@ export class GearSystem {
     const _p = new THREE.Vector3();
     for (const rec of this.placed.slice()) {
       if (rec.type === 'radar') rec.head.rotation.y += dt * 1.6;
+      else if (rec.type === 'sentry') this.updateSentry(rec, dt, raiders);
       else if (rec.type === 'sensor') {
         rec.cool -= dt;
         if (rec.cool <= 0) for (const r of raiders) {
@@ -202,7 +243,7 @@ export class GearSystem {
     for (const c of crates) { const [a, b] = W(c.x, c.z); ctx.fillStyle = c.type === 'armory' ? '#f2c14e' : '#9fe07a'; ctx.fillRect(a - 2, b - 2, 4, 4); }
     for (const g of this.placed) {
       const [a, b] = W(g.pos.x, g.pos.z);
-      ctx.fillStyle = g.type === 'camera' ? '#7fd6ff' : g.type === 'radar' ? '#7fb6ff' : g.type === 'sensor' ? '#3cff6a' : g.type === 'searchlight' ? '#fff3a0' : '#c8a040';
+      ctx.fillStyle = g.type === 'sentry' ? '#ff9a3c' : g.type === 'radar' ? '#7fb6ff' : g.type === 'sensor' ? '#3cff6a' : g.type === 'searchlight' ? '#fff3a0' : '#c8a040';
       ctx.beginPath(); ctx.arc(a, b, g.type === 'radar' ? 4 : 2.5, 0, 7); ctx.fill();
     }
     // vehicles
