@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Model preview</title>
+<style>body{margin:0;background:#9cc}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search);
+const anim=q.get('anim')||'Run', t=parseFloat(q.get('t')||'0.15');
+const r=new THREE.WebGLRenderer({antialias:true});r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color('#9cc');
+s.add(new THREE.HemisphereLight('#fff','#776',1.5));const d=new THREE.DirectionalLight('#fff',2.2);d.position.set(3,6,5);s.add(d);
+const cam=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.05,200);
+const L=new GLTFLoader();
+const set=q.get('set')||'chars';const isW=set==='weapons';
+const only=q.get('only');let list= isW?(q.get('list')?q.get('list').split(',').map(x=>'w_'+x):['w_m4','w_ak','w_lmg','w_sniper','w_shotgun','w_rpg','projectiles','crates']):set==='chars'?['raider_a','raider_b','raider_c','soldier']:set==='veh'?['quad','truck']:set==='props'?['dinghy','sandbags','hedgehog','rocks','palm','watchtower','checkpoint','props']:['rifle_vm'];if(only)list=[only];
+let x=0;const mixers=[];
+for(const n of list){
+  const g=await L.loadAsync('models/'+n+'.glb');const o=g.scene;
+  if(isW){o.position.set(0,-x*0.42,0);if(n==='crates'){o.scale.setScalar(0.35);}x++;s.add(o);}
+  else{const box=new THREE.Box3().setFromObject(o);const w=box.max.x-box.min.x;
+  o.position.x=x-box.min.x;x+=w+0.6;s.add(o);}
+  if(g.animations.length){const m=new THREE.AnimationMixer(o);const c=THREE.AnimationClip.findByName(g.animations,anim);m.clipAction(c).play();m.update(t*c.duration);mixers.push(m);}
+}
+const side=q.get('side');
+if(isW){const c=-(x-1)*0.21;cam.position.set(4.6,c,0);cam.lookAt(0,c,0);}else if(set==='chars'){cam.position.set(x/2, 1.1, side?0:5.2);if(side){cam.position.x=-4;cam.position.z=0.01;} cam.lookAt(side?x/2:x/2,1.0,0);}
+else if(set==='veh'){cam.position.set(-6,4.5,-9);cam.lookAt(x/2,0.8,0);}else if(set==='props'){cam.position.set(x/2,9,26);cam.lookAt(x/2,1,0);}
+else{cam.position.set(0.0,0.2,1.2);cam.lookAt(0,0,0);cam.fov=50;cam.updateProjectionMatrix();}
+r.render(s,cam);
+</script></body></html>
