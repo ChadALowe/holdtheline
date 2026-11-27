@@ -49,6 +49,7 @@ export class Explosives {
     if (water) this.fx.waterBlast(pos); else this.fx.explosion(pos);
     this.enemies.blast(pos, radius, power);
     if (this.vehicles) this.vehicles.blast(pos, radius, hostile ? power * 1.3 : power * 0.5);
+    if (hostile && this.squad) this.squad.blast(pos, radius, power);   // only enemy explosions hurt your squad
     if (hostile && this.onHostile) {
       const d = pos.distanceTo(this.player.pos.clone().setY(this.player.pos.y + 1));
       if (d < radius) this.onHostile(power * 0.32 * (1 - d / radius), pos);
@@ -77,6 +78,7 @@ export class Explosives {
         const pc = this.player.pos.clone().setY(this.player.pos.y + 1.1);
         if (p.distanceTo(pc) < 1.4) hit = { pos: p.clone() };
         if (!hit && this.vehicles && this.vehicles.hitTest(p, 0.3)) hit = { pos: p.clone() };
+        if (!hit && this.squad && this.squad.hitTest(p)) hit = { pos: p.clone() };
       }
       const g = heightAt(p.x, p.z);
       if (!hit && p.y <= g) hit = { pos: p.clone().setY(g + 0.2) };

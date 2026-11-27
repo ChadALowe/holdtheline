@@ -119,7 +119,7 @@ export class CombatAI {
   shoot(r, from, player, accMul, hooks) {
     const chest = this.playerChest(player);
     const dist = from.distanceTo(chest);
-    SFX.sfxEnemyShot(dist);
+    SFX.sfxEnemyShot(player.isAlly && this.E.listener ? from.distanceTo(this.E.listener) : dist);
     this.fx.puff(from, '#ffc060', 0.25, 1, 0.06, 0, 0, { fire: true, grow: 0.2 });
     r.lastShot = performance.now();
     const blocked = losBlocked(from, chest);
@@ -143,7 +143,7 @@ export class CombatAI {
       if (hit) this.fx.impact(hit.point, hit.kind);
       // near miss whizz
       const tt = chest.clone().sub(from).dot(dir), closest = from.clone().addScaledVector(dir, tt);
-      if (tt > 0 && closest.distanceTo(chest) < 2.8) SFX.sfxWhiz();
+      if (!player.isAlly && tt > 0 && closest.distanceTo(chest) < 2.8) SFX.sfxWhiz();
     }
   }
 

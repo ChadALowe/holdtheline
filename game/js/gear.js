@@ -207,6 +207,8 @@ export class GearSystem {
     }
     // vehicles
     if (this.vehicles) for (const v of this.vehicles.list) { if (v.dead) continue; const [a, b] = W(v.pos.x, v.pos.z); ctx.fillStyle = '#ffffff'; ctx.fillRect(a - 3, b - 3, 6, 6); }
+    // squad: green dots, flashing while down
+    if (this.squad) for (const q of this.squad.allies) { if (q.state === 'lost' || (q.state === 'down' && performance.now() % 600 < 250)) continue; const [a, b] = W(q.pos.x, q.pos.z); ctx.fillStyle = '#3cff6a'; ctx.beginPath(); ctx.arc(a, b, 3.5, 0, 7); ctx.fill(); }
     // enemies
     for (const c of this.contacts()) {
       const [a, b] = W(c.p.x, c.p.z);

@@ -227,7 +227,7 @@ export class Enemies {
       const b = r.boat; carry = b.state === 'approach' ? new THREE.Vector3(Math.sin(b.heading || 0), 0, Math.cos(b.heading || 0)).multiplyScalar(b.engHp > 0 ? Math.min(b.speed, 8) : 1) : new THREE.Vector3();
     }
     if (r.state === 'boat') this.detach(r);
-    r.state = 'dead'; r.deadT = 0; this.kills++;
+    r.state = 'dead'; r.deadT = 0; if (src !== 'ally') this.kills++;   // KILLS counts yours only
     // physics ragdoll (falls back to the simple fall below if physics isn't loaded)
     if (this.ragdolls && this.ragdolls.ready) {
       const vel = (carry || (r.vel ? r.vel.clone() : new THREE.Vector3())).clone();
@@ -241,7 +241,8 @@ export class Enemies {
     if (r.holder) { const hp = r.holder.position; r.holder.position.set(hp.x + (Math.random() - 0.5), heightAt(hp.x, hp.z) + 0.05, hp.z + (Math.random() - 0.5)); r.holder.rotation.set(0, Math.random() * 6, Math.PI / 2); }
     if (!r.ragdoll) { const pose = r.act['Idle']; pose.reset().play(); pose.paused = true; }
     r.startRot = r.obj.rotation.y;
-    this.hud.feed(head ? 'HEADSHOT' : fling && fling.y > 3 ? 'EXPLOSIVE KILL' : drown ? 'THROWN OVERBOARD' : 'KILL', head ? '#ff5a4a' : fling && fling.y > 3 ? '#ffb040' : '#ffffff');
+    if (src === 'ally') this.hud.feed('SQUAD KILL', '#9fe07a');
+    else this.hud.feed(head ? 'HEADSHOT' : fling && fling.y > 3 ? 'EXPLOSIVE KILL' : drown ? 'THROWN OVERBOARD' : 'KILL', head ? '#ff5a4a' : fling && fling.y > 3 ? '#ffb040' : '#ffffff');
     this.hud.score(this.kills);
   }
 
@@ -310,7 +311,7 @@ export class Enemies {
     this.boats = this.boats.filter(b => b.state !== 'sunk');
 
     // raiders
-    const chest = player.pos ? this.ai.playerChest(player) : null;
+    this.listener = playerPos;
     for (const r of this.raiders) {
       if (!r.ragdoll) r.mixer.update(dt);
       if (r.state === 'run' || r.state === 'fight') {  // track velocity so ragdolls keep momentum
@@ -319,11 +320,14 @@ export class Enemies {
         if (r.lastPos && dt > 0) (r.vel || (r.vel = new THREE.Vector3())).copy(o).sub(r.lastPos).divideScalar(dt);
         (r.lastPos || (r.lastPos = new THREE.Vector3())).copy(o);
       }
+      // armed raiders fight whichever of you or your squad they have picked
+      const ally = hooks && this.squad && r.type !== 'runner' && (r.state === 'fight' || r.state === 'boat') ? this.squad.foeFor(r, player, dt) : null;
+      const foe = ally || player, fh = ally ? ally.hooks : hooks;
       if (hooks && r.state === 'fight') {
-        if (r.type === 'gunman' || r.type === 'rpg') this.ai.gunman(r, dt, player, hooks);
-        else if (r.type === 'rusher') this.ai.rusher(r, dt, player, hooks);
-      } else if (hooks && r.state === 'boat' && r.type === 'gunman' && r.boat && r.boat.state === 'approach') this.ai.boatGunner(r, dt, player, hooks);
-      if (r.holder && r.state !== 'dead') { r.obj.updateMatrixWorld(true); r.updateHolder((r.ai && r.ai.mode === 'peek') || (r.state === 'boat' && r.ai && r.ai.burst > 0) ? chest : null); }
+        if (r.type === 'gunman' || r.type === 'rpg') this.ai.gunman(r, dt, foe, fh);
+        else if (r.type === 'rusher') this.ai.rusher(r, dt, foe, fh);
+      } else if (hooks && r.state === 'boat' && r.type === 'gunman' && r.boat && r.boat.state === 'approach') this.ai.boatGunner(r, dt, foe, fh);
+      if (r.holder && r.state !== 'dead') { r.obj.updateMatrixWorld(true); r.updateHolder((r.ai && r.ai.mode === 'peek') || (r.state === 'boat' && r.ai && r.ai.burst > 0) ? (player.pos ? this.ai.playerChest(foe) : null) : null); }
       if (r.state === 'run') {
         const o = r.obj.position;
         const tgt = _d.set(CHECKPOINT.x + r.offX, 0, CHECKPOINT.z + 2).sub(o); tgt.y = 0;

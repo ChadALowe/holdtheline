@@ -14,9 +14,10 @@ import { Vehicles, MG50 } from './vehicles.js';
 import { settings, saveSettings, quality, QUALITY } from './settings.js';
 import * as SFX from './audio.js';
 import { buildFence, FENCE_Z } from './fence.js';
+import { Squad, RECRUITS, POSTS, SQUAD_MAX } from './squad.js';
 
 const $ = s => document.querySelector(s);
-const MODELS = ['raider_a', 'raider_b', 'raider_c', 'soldier', 'dinghy', 'sandbags', 'hedgehog', 'rocks', 'palm', 'checkpoint', 'watchtower', 'props',
+const MODELS = ['raider_a', 'raider_b', 'raider_c', 'soldier', 'soldier_mg', 'soldier_dmr', 'w_lmg', 'w_m14', 'dinghy', 'sandbags', 'hedgehog', 'rocks', 'palm', 'checkpoint', 'watchtower', 'props',
   'w_m4', 'w_m1911', 'w_knife', 'w_ak', 'w_machete', 'w_rpg', 'projectiles', 'crates', 'gear', 'quad', 'truck']; // other weapon models load when picked at an armory
 
 // ---------------- renderer ----------------
@@ -53,7 +54,7 @@ const hud = {
 // rotating tips on the loading / menu screen
 const LOAD_TIPS = ['Headshots pay $50 extra.', 'Every 4th wave is at night: bring flares.', 'Shoot a boat\'s engine to stall it at sea.', 'Armour plates soak 50 damage each.',
   'Slide by crouching while sprinting.', 'Ammo crates are free. The shop is open between waves.', 'The Javelin locks onto boats and hits them from above.', 'Run raiders over in the quad for a roadkill bonus.',
-  'Gunmen show as red dots on your compass when they fire.', 'Claymores face the way you are looking when you place them.'];
+  'Gunmen show as red dots on your compass when they fire.', 'Claymores face the way you are looking when you place them.', 'Hire up to four recruits in the SQUAD tab of the shop.', 'Your marksman can pick raiders out of their boats.'];
 let tipI = Math.random() * LOAD_TIPS.length | 0;
 const showLoadTip = () => { $('#loadTip').textContent = 'TIP: ' + LOAD_TIPS[tipI++ % LOAD_TIPS.length]; };
 showLoadTip(); setInterval(showLoadTip, 4000);
@@ -105,6 +106,8 @@ const boom = new Explosives(scene, A, fx, enemies, player);
 const ragdolls = new Ragdolls(scene, isTouch);
 const gear = new GearSystem(scene, A, fx, enemies, boom, player, hud);
 const vehicles = new Vehicles(scene, A, fx, enemies, player, hud);
+const squad = new Squad(scene, A, fx, enemies, player, hud);
+enemies.squad = squad; boom.squad = squad; gear.squad = squad;
 vehicles.engine = SFX.vehicleEngine;
 boom.vehicles = vehicles; gear.vehicles = vehicles;
 vehicles.onEjected = v => { player.vel.set(0, 0, 0); enemies.hooks.hitPlayer(45, v.pos.clone(), false); };
@@ -325,6 +328,7 @@ function award(n, label) {
 }
 function spend(n) { if (eco.cash < n) { SFX.sfxDeny(); return false; } eco.cash -= n; $('#cash').textContent = '$' + eco.cash.toLocaleString(); SFX.sfxCash(); return true; }
 enemies.hooks.onKill = (r, { head, src, type }) => {
+  if (src === 'ally') return;   // no cash for your squad's kills
   let n = 100, tags = [];
   if (head) { n += 50; tags.push('HEADSHOT'); }
   if (src === 'melee') { n += 50; tags.push('MELEE'); }
@@ -342,6 +346,7 @@ const INTER = 30;
 enemies.hooks.waveCleared = (wave, st) => {
   const bonus = 400 + wave * 100, perfect = st.breaches === 0 ? 500 : 0;
   award(bonus + perfect, 'WAVE CLEAR');
+  squad.healAll();
   SFX.sfxWaveClear();
   hud.banner(`WAVE ${wave} CLEARED`, `${st.kills} kills · ${st.breaches} breached${perfect ? ' · PERFECT DEFENCE +$500' : ''}`);
   inIntermission = true; interT = INTER; $('#inter').style.display = 'block';
@@ -356,7 +361,7 @@ $('#interShop').addEventListener('click', () => openShop());
 
 // ---------------- shop (armory crates during a wave, anywhere between waves) ----------------
 let menuOpen = false, nearCrate = null;
-const SHOP_TABS = ['EQUIPMENT', 'GEAR', ...CATEGORIES];
+const SHOP_TABS = ['EQUIPMENT', 'SQUAD', 'GEAR', ...CATEGORIES];
 let armTab = 'EQUIPMENT';
 const EQUIP = [
   { id: 'plate', name: 'ARMOR PLATE', desc: 'Soaks 50 damage before your health. Carry up to 3.', price: 400,
@@ -386,6 +391,22 @@ function buildArmory() {
       card.innerHTML = `<div class="wt">${gdef.persist ? 'PLACEABLE · STAYS ALL GAME' : k === 'uav' ? 'CALL-IN' : k === 'flare' ? 'THROWABLE' : 'PLACEABLE'}</div><div class="wn">${gdef.name}</div><div class="desc">${gdef.desc}</div>
         <div class="desc"><b>${gear.inv[k]} IN PACK${placed ? ' · ' + placed + ' DEPLOYED' : ''} · MAX ${gdef.max}</b></div><div class="price">${ok ? '$' + gdef.price : 'MAX'}</div>`;
       card.addEventListener('click', () => { if (!gear.canBuy(k)) { SFX.sfxDeny(); return; } if (spend(gdef.price)) { gear.give(k); hud.feed(`${gdef.name} ADDED TO PACK`, '#9fe07a'); } buildArmory(); });
+      grid.appendChild(card);
+    }
+    return;
+  }
+  if (armTab === 'SQUAD') {
+    for (const [key, post] of Object.entries(POSTS)) for (const [type, T] of Object.entries(RECRUITS)) {
+      const card = document.createElement('button');
+      card.className = 'wcard' + (squad.full ? ' maxed' : eco.cash < T.price ? ' poor' : '');
+      card.innerHTML = `<div class="wt">SQUAD ${squad.size} / ${SQUAD_MAX}</div><div class="wn">${T.name}</div>
+        <div class="desc">${T.desc}</div>
+        <div class="desc"><b>${post.label}</b></div><div class="price">${squad.full ? 'SQUAD FULL' : '$' + T.price.toLocaleString()}</div>`;
+      card.addEventListener('click', () => {
+        if (squad.full) { SFX.sfxDeny(); return; }
+        if (spend(T.price)) { squad.hire(type, key); hud.feed(`${T.name} HIRED · ${post.label}`, '#9fe07a'); tip('Your squad show green tags. If one goes down, get to him and press E (USE on touch) within 20 seconds.'); }
+        buildArmory();
+      });
       grid.appendChild(card);
     }
     return;
@@ -689,6 +710,7 @@ function frame() {
     vehicles.update(dt, t, input);
     updateLock(dt);
     const eng = enemies.update(dt, t, player);
+    squad.update(dt);
     updateDamageHud(dt);
     boom.update(dt, t);
     ragdolls.update(dt, t);
@@ -701,17 +723,20 @@ function frame() {
     // crates
     nearCrate = null;
     if (!player.vehicle) for (const c of crates) if (Math.hypot(c.x - player.pos.x, c.z - player.pos.z) < 2.4) { nearCrate = c; break; }
-    const nearVeh = !player.vehicle && !nearCrate && player.alive ? vehicles.nearest(player.pos) : null;
+    const nearDown = !player.vehicle && player.alive && camIdx < 0 ? squad.reviveTarget(player.pos) : null;
+    if (nearDown) nearCrate = null;   // reviving comes first
+    const nearVeh = !player.vehicle && !nearCrate && !nearDown && player.alive ? vehicles.nearest(player.pos) : null;
     if (input.use) {
       input.use = false;
       if (player.vehicle) vehicles.exit();
+      else if (nearDown) nearDown.revive();
       else if (nearCrate) useCrate();
       else if (nearVeh) vehicles.enter(nearVeh, 'driver');
     }
     if (input.seat) { input.seat = false; if (player.vehicle) vehicles.switchSeat(); else if (nearVeh && nearVeh.type === 'truck') vehicles.enter(nearVeh, 'gunner'); }
-    const label = nearCrate ? (nearCrate.type === 'ammo' ? 'REFILL AMMO' : 'ARMORY') : nearVeh ? `DRIVE ${nearVeh.T.name}` : player.vehicle ? 'EXIT' : '';
-    hudEls.prompt.textContent = isTouch || player.vehicle ? '' : nearCrate ? `[E] ${label}` : nearVeh ? `[E] DRIVE ${nearVeh.T.name}${nearVeh.type === 'truck' ? ' · [X] MAN THE .50 CAL' : ''}` : '';
-    hudEls.use.style.display = (nearCrate || nearVeh || player.vehicle) && isTouch ? 'flex' : 'none'; hudEls.use.textContent = label;
+    const label = nearDown ? 'REVIVE' : nearCrate ? (nearCrate.type === 'ammo' ? 'REFILL AMMO' : 'ARMORY') : nearVeh ? `DRIVE ${nearVeh.T.name}` : player.vehicle ? 'EXIT' : '';
+    hudEls.prompt.textContent = isTouch || player.vehicle ? '' : nearDown ? `[E] REVIVE ${nearDown.T.name}` : nearCrate ? `[E] ${label}` : nearVeh ? `[E] DRIVE ${nearVeh.T.name}${nearVeh.type === 'truck' ? ' · [X] MAN THE .50 CAL' : ''}` : '';
+    hudEls.use.style.display = (nearDown || nearCrate || nearVeh || player.vehicle) && isTouch ? 'flex' : 'none'; hudEls.use.textContent = label;
     $('#bSeat').style.display = isTouch && ((player.vehicle && player.vehicle.type === 'truck') || (nearVeh && nearVeh.type === 'truck')) ? 'flex' : 'none';
     $('#bSeat').textContent = player.vehicle ? (player.seat === 'gunner' ? 'DRIVE' : 'GUNNER') : '.50 CAL';
     updateVehHud();
@@ -742,6 +767,7 @@ function frame() {
     xh.t.style.top = -(gap + 9) + 'px'; xh.b.style.top = gap + 'px'; xh.l.style.left = -(gap + 9) + 'px'; xh.r.style.left = gap + 'px';
     xh.root.style.opacity = player.vehicle ? (player.seat === 'gunner' ? 1 : 0) : W.ads > 0.6 || player.sprinting || W.state === 'swapOut' ? 0 : 1;
     updateCompass();
+    $('#squadStat').textContent = squad.status();
     // adaptive resolution on phones
     fpsAcc += dt; fpsN++; fpsShowN++;
     if ((fpsShowT += dt) > 0.5) { if (settings.fps) $('#fps').textContent = Math.round(fpsShowN / fpsShowT) + ' FPS'; fpsShowN = 0; fpsShowT = 0; }
@@ -761,10 +787,11 @@ function frame() {
   followShadow(dir, sun, camera.position);
   renderer.clear();
   const camView = running && camIdx >= 0 ? updateCam(dt) : null;
+  squad.drawTags(camera, running && !camView && !menuOpen && player.alive);
   renderer.render(scene, camView || camera);
   if (running && !W.scoped && !camView) { renderer.clearDepth(); renderer.render(player.vmScene, player.vmCam); }
 }
 frame();
 
 // test hooks (used by automated screenshots)
-window.__game = { vehicles, gear, setNight, enterCam, exitCam, eco, readyUp, openShop, interRef: () => ({ inIntermission, interT }), ragdolls, deathsRef: () => deaths, player, enemies, camera, input, scene, deploy, hud, W, boom, crates, openArmory, lock, WEAPONS };
+window.__game = { squad, vehicles, gear, setNight, enterCam, exitCam, eco, readyUp, openShop, interRef: () => ({ inIntermission, interT }), ragdolls, deathsRef: () => deaths, player, enemies, camera, input, scene, deploy, hud, W, boom, crates, openArmory, lock, WEAPONS };

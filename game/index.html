@@ -134,6 +134,9 @@
   #bPause { right: calc(14px + env(safe-area-inset-right)); top: calc(10px + env(safe-area-inset-top)); width: 36px; height: 36px; border-radius: 6px; font-size: 14px; }
   body.touch #feed { right: calc(60px + env(safe-area-inset-right)); }
   #kills { font-size: 14px; font-weight: 700; margin-top: 4px; opacity: .9; }
+  #squadStat { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #7dff9a; margin-top: 2px; white-space: pre-line; line-height: 1.25; }
+  .allytag { position: absolute; transform: translate(-50%, -100%); white-space: nowrap; font-weight: 700; font-size: 11px; letter-spacing: 1px; color: #7dff9a; pointer-events: none; display: none; }
+  .allytag.down { color: #fff; background: rgba(190,60,20,.85); padding: 3px 8px; border-radius: 4px; font-size: 12px; }
 
   /* compass */
   #compass { position: absolute; left: 50%; top: calc(10px + env(safe-area-inset-top)); width: min(46vw, 520px); height: 28px; transform: translateX(-50%); overflow: hidden;
@@ -220,6 +223,7 @@
     <div id="breachBar"><div id="breachFill"></div></div>
     <div id="kills">KILLS 0</div>
     <div id="cash">$500</div>
+    <div id="squadStat"></div>
   </div>
   <canvas id="minimap"></canvas>
   <div id="gearBar"></div><div id="gearHint" class="shadow">[T] NEXT GEAR · [Z] DEPLOY · [M] CCTV</div>
@@ -294,6 +298,7 @@
     <div><b>THE GOAL</b>Raiders come ashore in boats and sprint for the checkpoint behind the dunes. If 100 get through, the line has fallen. Gunmen, machete rushers and RPG gunners stay to fight you.</div>
     <div><b>EARN &amp; SPEND</b>Kills, sunk boats and cleared waves earn cash. Between waves the SHOP sells weapons, armour plates and gear. Ammo crates are always free.</div>
     <div><b>SEE THEM COMING</b>Cameras, a radar mast, UAVs and motion sensors show raiders on the minimap. Mines and claymores guard gaps. Flares and searchlights win night waves.</div>
+    <div><b>YOUR SQUAD</b>Hire up to four in the SQUAD tab of the shop: riflemen, machine gunners and marksmen. If one goes down, reach him within 20 s and press E or USE. You only earn cash for your own kills.</div>
     <div><b>VEHICLES</b>A quad bike and a technical with a .50 cal wait at the motor pool. Run raiders over or man the gun. They respawn 30 s after being destroyed.</div>
     <div class="touchonly"><b>TOUCH CONTROLS</b>Left thumb moves (push to the top to sprint). Right thumb looks. Drag on FIRE to aim while shooting. Buttons: aim, reload, jump, crouch (slide while sprinting), frag, swap, melee, use.</div>
     <div class="desk"><b>KEYBOARD &amp; MOUSE</b>WASD move · Shift sprint · C crouch/slide · Space jump/vault · R reload · Q, 1, 2 swap · 3 melee · V quick melee · G grenade · E use/drive · X .50 cal · B shop · T/Z gear · M CCTV · Enter ready</div>

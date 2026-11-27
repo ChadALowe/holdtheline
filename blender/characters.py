@@ -70,15 +70,35 @@ def body(m, pal, kind):
     for x in (-0.055, 0.055):  # eyes
         m.sphere(0.022, (x, -0.135, hz + 0.02), scale=(1, 0.6, 1.3), color=hexcol('#1a1a1a'), seg=8, rings=6, group=g['head'])
     m.box((0.035, 0.04, 0.04), (0, -0.15, hz - 0.03), color=skin, bevel=0.012, group=g['head'], smooth=True)  # nose
-    if kind == 'soldier':
+    if pal.get('role') == 'marksman':
+        # floppy boonie hat + face veil
+        m.cyl(0.25, 0.23, 0.035, (0, 0.01, hz + 0.085), color=pal['helmet'], seg=18, group=g['head'])
+        m.cyl(0.15, 0.12, 0.12, (0, 0.01, hz + 0.15), color=pal['helmet'], seg=16, group=g['head'])
+        m.box((0.28, 0.14, 0.1), (0, -0.08, hz - 0.09), color=acc, bevel=0.05, group=g['head'], smooth=True)
+    elif kind == 'soldier':
         m.sphere(0.175, (0, 0.01, hz + 0.06), scale=(1, 1.05, 0.8), color=pal['helmet'], seg=16, rings=10, group=g['head'])
         m.box((0.36, 0.33, 0.04), (0, 0.01, hz + 0.02), color=pal['helmet'], bevel=0.015, group=g['head'], smooth=True)  # brim
         m.box((0.2, 0.05, 0.06), (0, -0.16, hz + 0.11), color=hexcol('#222222'), bevel=0.02, group=g['head'], smooth=True)  # goggles
-    else:
+    elif kind == 'raider':
         # head wrap + face scarf
         m.sphere(0.162, (0, 0.01, hz + 0.04), scale=(1, 1, 0.85), color=pal['wrap'], seg=16, rings=10, group=g['head'])
         m.box((0.31, 0.2, 0.13), (0, -0.05, hz - 0.08), color=pal['wrap'], bevel=0.06, group=g['head'], smooth=True)
         m.sphere(0.07, (0, 0.15, hz + 0.0), scale=(1, 1.3, 0.8), color=pal['wrap'], group=g['head'])  # knot
+    if pal.get('role') == 'gunner':
+        # linked ammo belt slung across the chest, ammo drum on the pack, bulky shoulder pads
+        for i in range(13):
+            t = i / 12
+            m.box((0.034, 0.035, 0.1), (-0.19 + 0.38 * t, -0.205, 1.12 + 0.34 * t), rot=(0, 42, 0), color=hexcol('#d9ac3d'), group=g['spine'])
+        m.box((0.36, 0.17, 0.2), (0, 0.31, 1.22), color=hexcol('#2f3326'), bevel=0.03, group=g['spine'])
+        for s, side in ((1, 'L'), (-1, 'R')):
+            m.box((0.17, 0.19, 0.09), (0.23 * s, 0, 1.46), color=acc, bevel=0.035, group=g['upperarm.' + side], smooth=True)
+    if pal.get('role') == 'marksman':
+        # shaggy camouflage cape over shoulders and back
+        tufts = [hexcol(h) for h in ('#6f7a3c', '#8c8350', '#4f5a2e', '#a59560')]
+        for i in range(70):
+            x, z = random.uniform(-0.27, 0.27), random.uniform(1.1, 1.5)
+            y = random.uniform(0.17, 0.24) if z < 1.4 else random.uniform(-0.04, 0.2)
+            m.ico(random.uniform(0.045, 0.075), (x, y, z), scale=(1, 0.7, 1.4), color=random.choice(tufts), noise=0.35, group=g['spine'])
     # arms
     for s, side in ((1, 'L'), (-1, 'R')):
         m.sphere(0.09, (0.22 * s, 0, 1.4), color=shirt, group=g['upperarm.' + side])  # shoulder
@@ -218,6 +238,11 @@ PALETTES = {
                      acc=hexcol('#222222'), wrap=hexcol('#d8c9a8'), glove=hexcol('#e0b08a')),
     'soldier': dict(skin=hexcol('#d9a37c'), shirt=hexcol('#a39672'), pants=hexcol('#8f8462'), boots=hexcol('#3a3328'),
                     acc=hexcol('#5c6046'), helmet=hexcol('#6b6b4e'), glove=hexcol('#2b2b26')),
+    # squad recruits: machine gunner (dark green, ammo belt) and marksman (boonie hat, camouflage cape)
+    'soldier_mg': dict(skin=hexcol('#a8714c'), shirt=hexcol('#4f6140'), pants=hexcol('#45533a'), boots=hexcol('#26221c'),
+                       acc=hexcol('#2f3626'), helmet=hexcol('#34402a'), glove=hexcol('#1f1f1a'), role='gunner'),
+    'soldier_dmr': dict(skin=hexcol('#e3b390'), shirt=hexcol('#8a7f52'), pants=hexcol('#75703f'), boots=hexcol('#3a3328'),
+                        acc=hexcol('#54602f'), helmet=hexcol('#7d7545'), glove=hexcol('#4a4a30'), role='marksman'),
 }
 
 
@@ -225,7 +250,7 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, pal in PALETTES.items():
         reset()
-        kind = 'soldier' if name == 'soldier' else 'raider'
+        kind = 'soldier' if name.startswith('soldier') else 'raider'
         arm, ob = build_character(name, pal, kind)
         animate(arm, kind)
         export(os.path.join(OUT, name + '.glb'))

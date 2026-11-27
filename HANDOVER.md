@@ -123,6 +123,11 @@ Player health works like CoD:
 - From wave 6, raiders get +7% HP per wave.
 - Best run is saved to `localStorage`.
 
+**Squad (new, being built in its own stages).** `js/squad.js`.
+- Stage 1 (done): hire a rifleman ($1000, shop SQUAD tab) to hold the barrier or the sandbags nearest you. Uses cover, shoots landed raiders within 80 m with line of sight, and is deliberately less accurate than the player. At most 3 raiders target him while the player is alive. Knocked down at 0 HP: 20 s to revive (E / USE), otherwise lost. Heals fully on wave clear. His kills give no cash and don't count in KILLS.
+- Stage 2 (done): up to 4 recruits. Machine gunner ($2000, long bursts, prefers groups, long reload) and marksman ($2500, 190 m, can shoot boat riders, fragile). Stats are the `RECRUITS` table. Each post has 4 cover spots. New models `soldier_mg` and `soldier_dmr` come from `blender/characters.py` (palette `role` adds the extras).
+- Stage 3 (planned): Follow me / Hold here orders on touch and desktop.
+
 **Stage 6 – Detection gear + night.**
 - Gear (shop GEAR tab): shore cameras (CCTV view with red target boxes), radar mast (minimap contacts), UAV (30 s full reveal), motion sensors, claymores, landmines, flares, searchlights.
 - Rotating minimap.
@@ -193,7 +198,7 @@ These were learned the hard way:
 ```bash
 pip install --break-system-packages bpy==5.3.0      # Blender as a Python module
 cd blender
-python3 characters.py     # raider_a/b/c.glb, soldier.glb   (+ animations)
+python3 characters.py     # raider_a/b/c.glb, soldier*.glb  (+ animations)
 python3 props.py          # dinghy, sandbags, hedgehog, rocks, palm, checkpoint, watchtower, props
 python3 weapons.py        # w_m4, w_ak, w_lmg, w_sniper, w_shotgun, w_rpg, projectiles, crates
 python3 arsenal.py        # the other 27 weapons  (or: python3 arsenal.py -- m16 p90  to rebuild some)
@@ -228,6 +233,7 @@ Key conventions and gotchas:
 | `ai.js` | Gunman cover/peek/burst/advance, RPG gunner rockets, boat gunners, rusher chase/attack, `losBlocked()`, `steer()` (slide around obstacles, unstick) |
 | `explosives.js` | Rockets (incl. hostile), grenades, 40 mm GL rounds, Javelin missiles, `explode()` (raiders, boats, vehicles, hostile damage to the player) |
 | `fence.js` | Perimeter fence: geometry, movement blocking (`fenceBlock`) and routing raiders through the gap (`viaGap`) |
+| `squad.js` | Recruits: `RECRUITS`, `POSTS`, ally combat AI, knockdown/revive, enemy target choice (`foeFor`), HUD name tags |
 | `ragdoll.js` | Rapier world (terrain trimesh + prop cylinders), ragdoll spawn/sync/freeze, buoyancy, blast re-launch |
 | `gear.js` | `GEAR` table, placement, sensors/mines/claymores, flares, searchlights, UAV, minimap drawing, pre-allocated light pool |
 | `vehicles.js` | Quad + technical: driving physics, terrain placement, collisions, run-overs, damage/destroy/respawn, turret aiming, overheat, chase/gunner camera |
@@ -295,6 +301,7 @@ The old artifact can't be edited from another account. Publish the `game/` folde
 
 ### Owner preferences (carry these over)
 - Build in **stages**: plan first, then implement one stage at a time, publish, and wait for feedback.
+- **Commit and push to this repo (`main`) after every change** (owner request, 27 Nov 2026).
 - Mobile support is a hard requirement (landscape, full screen).
 - Stylised art, Blender-generated models, CoD Modern Warfare feel.
 - The owner reacts to how things look in play. Expect visual tweak requests like the red dot → EOTech holo change.
