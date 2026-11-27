@@ -76,9 +76,9 @@ def body(m, pal, kind):
         m.sphere(0.022, (x, -0.135, hz + 0.02), scale=(1, 0.6, 1.3), color=hexcol('#1a1a1a'), seg=8, rings=6, group=g['head'])
     m.box((0.035, 0.04, 0.04), (0, -0.15, hz - 0.03), color=skin, bevel=0.012, group=g['head'], smooth=True)  # nose
     if pal.get('role') == 'robe':
-        m.cyl(0.165, 0.165, 0.035, (0, 0.01, hz + 0.075), color=pal['band'], seg=16, group=g['head'])  # band
-        m.cyl(0.14, 0.16, 0.13, (0, 0.01, hz + 0.1), color=pal['wrap'], seg=16, group=g['head'])   # cap
-        m.cyl(0.11, 0.14, 0.03, (0, 0.01, hz + 0.175), color=pal['wrap'], seg=16, group=g['head'])
+        # snug rounded cap sitting on the skull, with a thin band above the brow
+        m.sphere(0.168, (0, 0.012, hz + 0.045), scale=(1, 1.03, 0.82), color=pal['wrap'], seg=16, rings=10, group=g['head'])
+        m.cyl(0.158, 0.158, 0.03, (0, 0.008, hz + 0.065), color=pal['band'], seg=18, group=g['head'])
     elif pal.get('role') == 'marksman':
         # floppy boonie hat + face veil
         m.cyl(0.25, 0.23, 0.035, (0, 0.01, hz + 0.085), color=pal['helmet'], seg=18, group=g['head'])
@@ -249,7 +249,7 @@ PALETTES = {
                     acc=hexcol('#5c6046'), helmet=hexcol('#6b6b4e'), glove=hexcol('#2b2b26')),
     # fictional invader faction (robe + tall cap); mixes into the normal raider pool
     'raider_robe': dict(skin=hexcol('#b07a52'), shirt=hexcol('#ece6d8'), pants=hexcol('#ece6d8'), boots=hexcol('#2a2420'),
-                        acc=hexcol('#5e3320'), wrap=hexcol('#6e6a60'), band=hexcol('#3d3a36'), glove=hexcol('#b07a52'), role='robe'),
+                        acc=hexcol('#5e3320'), wrap=hexcol('#a8281f'), band=hexcol('#3d1a16'), glove=hexcol('#b07a52'), role='robe'),
     # squad recruits: machine gunner (dark green, ammo belt) and marksman (boonie hat, camouflage cape)
     'soldier_mg': dict(skin=hexcol('#a8714c'), shirt=hexcol('#4f6140'), pants=hexcol('#45533a'), boots=hexcol('#26221c'),
                        acc=hexcol('#2f3626'), helmet=hexcol('#34402a'), glove=hexcol('#1f1f1a'), role='gunner'),
