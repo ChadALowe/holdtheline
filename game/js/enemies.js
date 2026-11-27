@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { heightAt, shoreZ, waveAt, CHECKPOINT, BEACH_HALF } from './terrain.js';
 import { colliders } from './world.js';
+import { fenceBlock, FENCE_Z } from './fence.js';
 import * as SFX from './audio.js';
 import { CombatAI, steer } from './ai.js';
 
@@ -327,13 +328,19 @@ export class Enemies {
         const o = r.obj.position;
         const tgt = _d.set(CHECKPOINT.x + r.offX, 0, CHECKPOINT.z + 2).sub(o); tgt.y = 0;
         // head for the road when close to the dunes, else straight
-        const dist = tgt.length(); tgt.normalize();
+        const dist = tgt.length();
+        // line up with the opening in the fence before going through the barrier
+        const gx = r.offX;
+        if (Math.abs(o.x - gx) > 1.2 && o.z < FENCE_Z - 3) tgt.set(gx - o.x, 0, FENCE_Z - 6 - o.z);
+        tgt.normalize();
         r.wob += dt;
         tgt.x += Math.sin(r.wob * 1.3) * 0.15;
         tgt.normalize(); steer(r, tgt, dt);
         const depth = Math.max(0, -heightAt(o.x, o.z));
         const sp = r.speed / (1 + depth * 1.5);
+        const before = { x: o.x, z: o.z };
         o.x += tgt.x * sp * dt; o.z += tgt.z * sp * dt;
+        fenceBlock(before, o, 0.35);
         o.y = Math.max(heightAt(o.x, o.z), -1.2);
         const want = Math.atan2(tgt.x, tgt.z);
         let da = want - r.obj.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da));

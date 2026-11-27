@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { heightAt, shoreZ, rayTerrain } from './terrain.js';
 import { colliders } from './world.js';
+import { fenceBlock, viaGap, sameSide } from './fence.js';
 import * as SFX from './audio.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -78,12 +79,15 @@ function face(r, tx, tz, dt, rate = 8) {
 // steer toward (tx,tz) around colliders; returns distance remaining
 function moveTo(r, tx, tz, speed, dt) {
   const o = r.obj.position;
-  const v = _a.set(tx - o.x, 0, tz - o.z); const dist = v.length(); if (dist < 0.05) return dist;
-  v.divideScalar(dist);
+  const dist = Math.hypot(tx - o.x, tz - o.z); if (dist < 0.05) return dist;
+  const [wx, wz] = viaGap(o, tx, tz);
+  const v = _a.set(wx - o.x, 0, wz - o.z).normalize();
+  const before = { x: o.x, z: o.z };
   steer(r, v, dt);
   const depth = Math.max(0, -heightAt(o.x, o.z));
   const sp = speed / (1 + depth * 1.5);
   o.x += v.x * sp * dt; o.z += v.z * sp * dt;
+  fenceBlock(before, o, 0.35);
   o.y = Math.max(heightAt(o.x, o.z), -1.2);
   face(r, o.x + v.x, o.z + v.z, dt);
   return dist;
@@ -120,14 +124,14 @@ export class CombatAI {
     r.lastShot = performance.now();
     const blocked = losBlocked(from, chest);
     if (blocked) { this.fx.tracer(from, blocked); this.fx.impact(blocked, 'ground'); return; }
-    let p = Math.max(0.06, Math.min(0.42, 0.44 - dist / 240)) * accMul;
+    let p = Math.max(0.04, Math.min(0.27, 0.29 - dist / 360)) * accMul;
     if (player.crouching) p *= 0.75;
     if (player.sprinting) p *= 0.6;
     if (player.sliding) p *= 0.45;
-    p *= 1 + Math.min(0.5, (this.E.wave - 1) * 0.04);
+    p *= 1 + Math.min(0.3, (this.E.wave - 1) * 0.025);
     if (Math.random() < p && hooks.playerAlive()) {
       this.fx.tracer(from, chest.clone().add(new THREE.Vector3(0, -0.2, 0)));
-      hooks.hitPlayer(Math.round(11 + Math.random() * 5 + Math.min(8, this.E.wave)), from);
+      hooks.hitPlayer(Math.round(8 + Math.random() * 4 + Math.min(5, this.E.wave * 0.5)), from);
     } else {
       // miss: aim point offset around the player, continue past them
       const off = new THREE.Vector3((Math.random() - 0.5) * 3.4, (Math.random() - 0.3) * 2.0, (Math.random() - 0.5) * 3.4);
@@ -211,12 +215,12 @@ export class CombatAI {
     if (ai.mode === 'chase') {
       if (r.cur !== r.act.Sprint) r.play('Sprint', 0.2, 1.15);
       moveTo(r, pp.x, pp.z, r.speed + 0.8, dt);
-      if (dist < 1.8 && Math.abs(pp.y - o.y) < 1.5) { ai.mode = 'attack'; ai.t = 0; ai.struck = false; r.play('Machete', 0.1, 1.25); SFX.sfxSwing('slash'); }
+      if (dist < 1.8 && Math.abs(pp.y - o.y) < 1.5 && sameSide(o, pp)) { ai.mode = 'attack'; ai.t = 0; ai.struck = false; r.play('Machete', 0.1, 1.25); SFX.sfxSwing('slash'); }
     } else if (ai.mode === 'attack') {
       ai.t += dt; face(r, pp.x, pp.z, dt, 12);
       if (!ai.struck && ai.t > 0.36) {
         ai.struck = true;
-        if (dist < 2.4 && Math.abs(pp.y - o.y) < 1.5) hooks.hitPlayer(38 + Math.min(12, this.E.wave * 2), o.clone().setY(o.y + 1.2), true);
+        if (dist < 2.4 && Math.abs(pp.y - o.y) < 1.5 && sameSide(o, pp)) hooks.hitPlayer(38 + Math.min(12, this.E.wave * 2), o.clone().setY(o.y + 1.2), true);
       }
       if (ai.t > 0.7) { ai.mode = 'chase'; r.play('Sprint', 0.15, 1.15); }
     }

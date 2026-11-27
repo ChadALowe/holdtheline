@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { heightAt, CHECKPOINT } from './terrain.js';
 import { colliders } from './world.js';
+import { fenceBlock } from './fence.js';
 import * as SFX from './audio.js';
 
 const TYPES = {
@@ -79,7 +80,7 @@ export class Vehicles {
     const p = this.player, v = p.vehicle; if (!v) return;
     // step out beside the vehicle
     const side = new THREE.Vector3(Math.cos(v.heading), 0, -Math.sin(v.heading)).multiplyScalar(v.T.track * 0.5 + 1.1);
-    const out = v.pos.clone().add(side); out.y = heightAt(out.x, out.z);
+    const out = v.pos.clone().add(side); fenceBlock(v.pos, out, 0.35); out.y = heightAt(out.x, out.z);
     p.pos.copy(out); p.vel.set(0, 0, 0); p.yaw = v.heading + Math.PI; p.pitch = -0.05;
     p.vehicle = null; p.seat = null; v.seat = null; this.rider.visible = false;
     document.body.classList.remove('invehicle', 'gunner'); SFX.sfxSwap();
@@ -125,9 +126,14 @@ export class Vehicles {
       const driving = p.vehicle === v && p.seat === 'driver';
       let thr = 0, st = 0;
       if (driving) { thr = input.move.y; st = -input.move.x; }
+      const before = v.pos.clone();
       this.drive(v, dt, thr, st);
       this.place(v, dt);
       this.collide(v, dt);
+      if (fenceBlock(before, v.pos, v.T.radius * 0.55)) {
+        if (Math.abs(v.speed) > 6) { this.damage(v, Math.abs(v.speed) * 1.6); SFX.sfxBoatHit(); p.shake = Math.max(p.shake, 0.6); }
+        v.speed *= -0.25; v.root.position.x = v.pos.x; v.root.position.z = v.pos.z;
+      }
     }
     // rider
     const v = p.vehicle;

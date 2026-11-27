@@ -93,7 +93,8 @@ hold-the-line/
 Player health works like CoD:
 - Regenerates after 4 s without damage.
 - Red vignette, hit-direction arrows, near-miss whizz, heartbeat at low health.
-- Killed in action → respawn after 5 s at the safest fighting position.
+- Killed in action → respawn after 5 s on the road just in front of the checkpoint barrier.
+- A wire fence (`js/fence.js`) runs along the checkpoint line. The barrier gap is the only way through for the player, vehicles and raiders; shots and explosives pass through the wire.
 
 **Stage 4 – Ragdolls.** Rapier with 11 bodies per raider, mapped 1:1 onto the Blender skeleton.
 - Knee and elbow hinges have limits.
@@ -226,6 +227,7 @@ Key conventions and gotchas:
 | `enemies.js` | Boats, `Raider` class (types, held weapons), wave flow, raycast hit tests, damage, kill → ragdoll or fallback, blast, compass/shooter data, hooks (`onKill`, `onBoat`, `waveCleared`, `waveStart`, `hitPlayer`, `fireRocket`, …) |
 | `ai.js` | Gunman cover/peek/burst/advance, RPG gunner rockets, boat gunners, rusher chase/attack, `losBlocked()`, `steer()` (slide around obstacles, unstick) |
 | `explosives.js` | Rockets (incl. hostile), grenades, 40 mm GL rounds, Javelin missiles, `explode()` (raiders, boats, vehicles, hostile damage to the player) |
+| `fence.js` | Perimeter fence: geometry, movement blocking (`fenceBlock`) and routing raiders through the gap (`viaGap`) |
 | `ragdoll.js` | Rapier world (terrain trimesh + prop cylinders), ragdoll spawn/sync/freeze, buoyancy, blast re-launch |
 | `gear.js` | `GEAR` table, placement, sensors/mines/claymores, flares, searchlights, UAV, minimap drawing, pre-allocated light pool |
 | `vehicles.js` | Quad + technical: driving physics, terrain placement, collisions, run-overs, damage/destroy/respawn, turret aiming, overheat, chase/gunner camera |
@@ -280,6 +282,7 @@ The old artifact can't be edited from another account. Publish the `game/` folde
   - **The new sounds** (siren, gulls, crickets) were never heard.
 - Raiders steer around obstacles and unstick themselves, but there's no real pathfinding.
 - The game pauses while the shop is open (a deliberate choice for mobile).
+- Enemy gunfire was softened after the owner found the game too hard (lower accuracy, damage and wave scaling in `ai.js → shoot()`). Machete and RPG damage are unchanged.
 - Balance is first-pass. If combat feels off, start with gunman accuracy (`ai.js → shoot()`), raider HP scaling (`enemies.startWave`) and prices (`weapons.js → PRICES`).
 
 ## 10. Ideas that were discussed but not built

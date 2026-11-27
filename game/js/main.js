@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { buildTerrain, buildSea, rayTerrain } from './terrain.js';
-import { buildSky, placeProps, followShadow, crates, spawnPoints } from './world.js';
+import { buildSky, placeProps, followShadow, crates } from './world.js';
 import { initInput, input, isTouch, pollKeys } from './input.js';
 import { Player } from './player.js';
 import { Enemies } from './enemies.js';
@@ -13,6 +13,7 @@ import { GearSystem, GEAR, GEAR_ORDER } from './gear.js';
 import { Vehicles, MG50 } from './vehicles.js';
 import { settings, saveSettings, quality, QUALITY } from './settings.js';
 import * as SFX from './audio.js';
+import { buildFence, FENCE_Z } from './fence.js';
 
 const $ = s => document.querySelector(s);
 const MODELS = ['raider_a', 'raider_b', 'raider_c', 'soldier', 'dinghy', 'sandbags', 'hedgehog', 'rocks', 'palm', 'checkpoint', 'watchtower', 'props',
@@ -93,6 +94,7 @@ sea.material.uniforms.uFogColor.value.copy(scene.fog.color);
 sea.material.uniforms.uFogNear.value = scene.fog.near; sea.material.uniforms.uFogFar.value = scene.fog.far;
 sea.material.uniforms.uSun.value.copy(sun).normalize();
 placeProps(scene, A, isTouch);
+buildFence(scene);
 const fx = new FX(scene);
 const player = new Player(camera, A);
 scene.add(player.flashLight);
@@ -274,14 +276,8 @@ function updateDamageHud(dt) {
   if (!player.alive) {
     kiaT -= dt; $('#kiaT').textContent = Math.max(0, Math.ceil(kiaT));
     if (kiaT <= 0) {
-      // respawn at the fighting position furthest from the nearest armed raider
-      let best = spawnPoints[0], bs = -1;
-      const threats = enemies.raiders.filter(r => r.state === 'fight').map(r => r.obj.position);
-      for (const sp of spawnPoints) {
-        const d = threats.length ? Math.min(...threats.map(t => Math.hypot(t.x - sp.x, t.z - sp.z))) : 1e9 - Math.abs(sp.x);
-        if (d > bs) { bs = d; best = sp; }
-      }
-      player.respawn(best.x, best.z); $('#kia').style.display = 'none';
+      // redeploy on the road just in front of the barrier, facing the sea
+      player.respawn(0, FENCE_Z - 4); $('#kia').style.display = 'none';
       hud.feed('REDEPLOYED', '#9fe07a');
     }
   }

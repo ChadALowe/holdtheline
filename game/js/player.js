@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { input, pollKeys } from './input.js';
 import { heightAt, shoreZ, BEACH_HALF } from './terrain.js';
 import { colliders } from './world.js';
+import { fenceBlock } from './fence.js';
 import { WeaponManager } from './weapons.js';
 import * as SFX from './audio.js';
 import { settings } from './settings.js';
@@ -110,6 +111,7 @@ export class Player {
         }
       }
     }
+    const before = this.pos.clone();
     if (this.vault) {
       const v = this.vault; v.t += dt / v.dur;
       const k = Math.min(1, v.t), e = k * k * (3 - 2 * k);
@@ -151,6 +153,7 @@ export class Player {
       else this.onGround = false;
       if (wasAir && this.onGround && fallV < -3) { this.landDip = Math.min(1, -fallV / 8); SFX.sfxStep(true); }
     }
+    if (fenceBlock(before, this.pos, 0.35)) { this.pos.y = Math.max(this.pos.y, heightAt(this.pos.x, this.pos.z)); this.vault = null; }
     input.jump = false;
     this.wasSprinting = sprinting;
     const eyeT = sliding ? EYE_SLIDE : this.crouching ? EYE_CROUCH : EYE;
