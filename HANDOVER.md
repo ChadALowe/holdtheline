@@ -308,3 +308,6 @@ The old artifact can't be edited from another account. Publish the `game/` folde
 
 ### Enemy factions
 - `raider_robe`: fictional invader faction (off-white knee-length coat, dark sash, grey cap), added to the random raider pool in `enemies.js`. Built from the `role='robe'` palette in `characters.py`. Deliberately NOT based on any real people's dress.
+
+### Arcade copy (MyArcade)
+A copy lives in https://github.com/ChadALowe/Myarcade under `games/hold-the-line/` (added 30 Nov 2026, commit 7e3404f). It is separate from this repo: after changing the game, copy `game/index.html`, `game/js/` and `game/models/*.json` across (not `.glb` or `preview.html`) and keep the extra `<meta description>`, `game:category`, `theme-color` and manifest lines in the arcade `index.html` head. Also copy any new model `.json` files.
